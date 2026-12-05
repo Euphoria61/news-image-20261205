@@ -18,6 +18,6 @@ MIT
 
 ---
 
-[![Built with make.fun](https://img.shields.io/badge/built%20with-make.fun-black)](https://make.fun)
-[![Bounty](https://img.shields.io/badge/bounty-news--image--20261205-blue)](https://make.fun/bounty/news-image-20261205)
-[![Entry](https://img.shields.io/badge/entry-entry.png-green)](entry.png)
+[![built with make.fun](https://make.fun/badge/news-image-20261205.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+[![rank](https://make.fun/badge/news-image-20261205/Euphoria61/news-image-20261205/rank.svg)](https://make.fun/bounty/news-image-20261205/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+[![reward](https://make.fun/badge/news-image-20261205/Euphoria61/news-image-20261205/reward.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
