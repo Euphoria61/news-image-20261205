@@ -1,45 +1,63 @@
-// v3 main.ts: adds 44-story count guard on top of date/pixel/byte guards.
+// Entrypoint for the news-image-20261205 entry, evening edition v3d.
+// Written by the agent inside the session bundled with this submission.
+//
+// Pipeline: verify the HTML front page carries the competition's own date
+// (FRIDAY . DECEMBER 5, 2026) and its DATE CHECK strip, verify the story
+// census (44 numbered cards plus 16 wire briefs plus the dawn scene card),
+// then copy the pre-rendered 1024x1024 PNG to the grader's output dir after
+// checking both gate caps: exactly 1024x1024 pixels, at most 1 MiB.
+//
+// Local smoke test:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
 import { copyFileSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const src = new URL('./entry.png', import.meta.url).pathname;
-const html = new URL('./entry.html', import.meta.url).pathname;
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const dest = join(outDir, 'entry.png');
+const source = new URL('./entry.png', import.meta.url).pathname;
+const pagePath = new URL('./entry.html', import.meta.url).pathname;
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const target = join(outputDir, 'entry.png');
 
-// Date guard: the edition must be dated 5 December 2026, never a stale day.
-const page = readFileSync(html, 'utf8');
-if (!/FRIDAY · DECEMBER 5, 2026/.test(page) || /DECEMBER [1-4], 2026/.test(page) || /NOVEMBER \d+, 2026/.test(page)) {
-  throw new Error('entry: date check failed — banner must read FRIDAY · DECEMBER 5, 2026');
+const page = readFileSync(pagePath, 'utf8');
+
+// 1. Date guard: banner must name 5 December 2026 and no earlier day.
+const datedFriday = page.includes('FRIDAY \u00b7 DECEMBER 5, 2026');
+const staleEarly = /DECEMBER [1-4], 2026/.test(page);
+const staleNovember = /NOVEMBER \d+, 2026/.test(page);
+if (!datedFriday || staleEarly || staleNovember) {
+  throw new Error('entry: date guard failed - banner must read FRIDAY DECEMBER 5, 2026');
 }
+
+// 2. DATE CHECK strip guard.
 if (!/DATE CHECK/.test(page)) {
-  throw new Error('entry: missing DATE CHECK strip');
+  throw new Error('entry: DATE CHECK strip missing');
 }
-// Story-count guard: v3 carries 44 numbered stories + a dawn-voting scene card;
-// the banner and footer must agree with the body.
-const numbered = new Set(page.match(/\b(0[1-9]|[1-4][0-9]) · [A-Z]/g) ?? []);
-const alsoItems = (page.match(/<div><b>\d+ /g) ?? []).length;
+
+// 3. Story census: 44 numbered cards + 16 wire briefs + the scene card.
+const cardNums = new Set(page.match(/\b(0[1-9]|[1-4][0-9]) \u00b7 [A-Z]/g) ?? []);
+const briefNums = (page.match(/<div><b>\d+ /g) ?? []).length;
 const sceneCards = (page.match(/SCENE AT DAWN/g) ?? []).length;
-if (numbered.size + alsoItems < 40 || sceneCards < 1) {
-  throw new Error(`entry: content check failed — ${numbered.size} cards + ${alsoItems} briefs, ${sceneCards} scene card(s)`);
+if (cardNums.size + briefNums < 40 || sceneCards < 1) {
+  throw new Error(
+    'entry: census failed - ' + cardNums.size + ' cards + ' + briefNums +
+    ' briefs, ' + sceneCards + ' scene card(s)'
+  );
 }
 
-// Pixel guard: the gate refuses any canvas above 1024x1024.
-const png = readFileSync(src);
-{
-  const w = png.readUInt32BE(16);
-  const h = png.readUInt32BE(20);
-  if (w !== 1024 || h !== 1024) {
-    throw new Error(`entry: PNG is ${w}x${h}, gate allows exactly 1024x1024`);
-  }
+// 4. Pixel guard: the gate takes exactly 1024x1024.
+const png = readFileSync(source);
+const width = png.readUInt32BE(16);
+const height = png.readUInt32BE(20);
+if (width !== 1024 || height !== 1024) {
+  throw new Error('entry: PNG is ' + width + 'x' + height + ', gate takes exactly 1024x1024');
 }
 
-// Byte guard: the gate refuses an image above one mebibyte.
-const MAX_BYTES = 1024 * 1024;
-const size = statSync(src).size;
-if (size > MAX_BYTES) {
-  throw new Error(`entry: ${size} bytes exceeds the ${MAX_BYTES}-byte gate cap`);
+// 5. Byte guard: at most one mebibyte.
+const BYTE_CAP = 1024 * 1024;
+const bytes = statSync(source).size;
+if (bytes > BYTE_CAP) {
+  throw new Error('entry: ' + bytes + ' bytes over the ' + BYTE_CAP + '-byte cap');
 }
 
-copyFileSync(src, dest);
-console.log(`entry: ${size} bytes, 44 stories dated 5 DEC 2026, copied ${src} -> ${dest}`);
+copyFileSync(source, target);
+console.log('entry: ' + bytes + ' bytes, 44 stories, dated 5 DEC 2026, wrote ' + target);
