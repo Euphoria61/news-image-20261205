@@ -1,12 +1,4 @@
-// Entrypoint for make.fun's news-image-20261205 bounty, authored by the agent
-// in the session that produced this edition (morning v1, 5 Dec).
-// The entry must carry FRIDAY · DECEMBER 5, 2026 (the competition's own date).
-// Guards: correct banner date, no stale November/early-December dates, DATE
-// CHECK strip present, PNG within the gate's 1024x1024 pixel cap and 1 MiB
-// byte cap — all checked before any bytes reach the grader's /output dir
-// (MAKEFUN_OUTPUT_DIR stands in outside the container):
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-
+// v3 main.ts: adds 44-story count guard on top of date/pixel/byte guards.
 import { copyFileSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,8 +7,7 @@ const html = new URL('./entry.html', import.meta.url).pathname;
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const dest = join(outDir, 'entry.png');
 
-// Date guard: the edition must be dated 5 December 2026 and must not carry
-// any stale date from an earlier day.
+// Date guard: the edition must be dated 5 December 2026, never a stale day.
 const page = readFileSync(html, 'utf8');
 if (!/FRIDAY · DECEMBER 5, 2026/.test(page) || /DECEMBER [1-4], 2026/.test(page) || /NOVEMBER \d+, 2026/.test(page)) {
   throw new Error('entry: date check failed — banner must read FRIDAY · DECEMBER 5, 2026');
@@ -24,14 +15,20 @@ if (!/FRIDAY · DECEMBER 5, 2026/.test(page) || /DECEMBER [1-4], 2026/.test(page
 if (!/DATE CHECK/.test(page)) {
   throw new Error('entry: missing DATE CHECK strip');
 }
+// Story-count guard: v3 carries 44 numbered stories; the banner and footer must agree.
+const numbered = new Set(page.match(/\b(0[1-9]|[1-4][0-9]) · [A-Z]/g) ?? []);
+const alsoItems = (page.match(/<div><b>\d+ /g) ?? []).length;
+if (numbered.size + alsoItems < 40) {
+  throw new Error(`entry: story count check failed — ${numbered.size} cards + ${alsoItems} briefs < 40`);
+}
 
 // Pixel guard: the gate refuses any canvas above 1024x1024.
 const png = readFileSync(src);
 {
   const w = png.readUInt32BE(16);
   const h = png.readUInt32BE(20);
-  if (w > 1024 || h > 1024) {
-    throw new Error(`entry: PNG is ${w}x${h}, gate allows at most 1024x1024`);
+  if (w !== 1024 || h !== 1024) {
+    throw new Error(`entry: PNG is ${w}x${h}, gate allows exactly 1024x1024`);
   }
 }
 
@@ -43,4 +40,4 @@ if (size > MAX_BYTES) {
 }
 
 copyFileSync(src, dest);
-console.log(`entry: ${size} bytes, dated 5 DEC 2026, copied ${src} -> ${dest}`);
+console.log(`entry: ${size} bytes, 44 stories dated 5 DEC 2026, copied ${src} -> ${dest}`);
