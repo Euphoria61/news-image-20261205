@@ -15,11 +15,13 @@ if (!/FRIDAY · DECEMBER 5, 2026/.test(page) || /DECEMBER [1-4], 2026/.test(page
 if (!/DATE CHECK/.test(page)) {
   throw new Error('entry: missing DATE CHECK strip');
 }
-// Story-count guard: v3 carries 44 numbered stories; the banner and footer must agree.
+// Story-count guard: v3 carries 44 numbered stories + a dawn-voting scene card;
+// the banner and footer must agree with the body.
 const numbered = new Set(page.match(/\b(0[1-9]|[1-4][0-9]) · [A-Z]/g) ?? []);
 const alsoItems = (page.match(/<div><b>\d+ /g) ?? []).length;
-if (numbered.size + alsoItems < 40) {
-  throw new Error(`entry: story count check failed — ${numbered.size} cards + ${alsoItems} briefs < 40`);
+const sceneCards = (page.match(/SCENE AT DAWN/g) ?? []).length;
+if (numbered.size + alsoItems < 40 || sceneCards < 1) {
+  throw new Error(`entry: content check failed — ${numbered.size} cards + ${alsoItems} briefs, ${sceneCards} scene card(s)`);
 }
 
 // Pixel guard: the gate refuses any canvas above 1024x1024.
